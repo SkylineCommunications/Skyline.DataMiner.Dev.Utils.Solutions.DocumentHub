@@ -111,6 +111,30 @@
 	}
 	#endregion
 
+	#region Replace
+	internal class ReplaceData : IStorageHandlerData
+	{
+		public DocumentBucket Bucket { get; set; }
+
+		/// <summary>Gets or sets the local path of the file that holds the new content.</summary>
+		public string FilePath { get; set; }
+
+		/// <summary>Gets or sets the name, including extension, of the stored file to replace.</summary>
+		public string Name { get; set; }
+	}
+
+	internal class WebFileReplaceData : ReplaceData
+	{
+		/// <summary>Gets or sets the directory of the stored file, relative to the storage root.</summary>
+		public string Directory { get; set; }
+	}
+
+	internal class DomFileReplaceData : ReplaceData
+	{
+		public Guid DomInstanceId { get; set; }
+	}
+	#endregion
+
 	#region Delete
 	internal class DeleteData : IStorageHandlerData
 	{

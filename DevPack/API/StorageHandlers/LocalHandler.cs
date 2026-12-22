@@ -7,6 +7,7 @@
 	using System.Linq;
 	using System.Threading.Tasks;
 	using Skyline.DataMiner.Solutions.DocumentHub.API;
+	using Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient.Exceptions;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.Paging;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.DTOs;
@@ -15,11 +16,11 @@
 	/// Handles file and image storage on the local filesystem.
 	/// </summary>
 	/// <remarks>
-	/// Implements <see cref="IStorageHandler"/> and <see cref="IDeletableStorageHandler"/> to provide
-	/// local storage operations including upload, read, and delete.
-	/// Used for storing files and images under the DataMiner Webpages folder.
+	/// Implements <see cref="IStorageHandler"/>, <see cref="IDeletableStorageHandler"/> and
+	/// <see cref="IReplaceableStorageHandler"/> to provide local storage operations including upload, read,
+	/// replace, and delete. Used for storing files and images under the DataMiner Webpages folder.
 	/// </remarks>
-	internal class LocalHandler : IStorageHandler, IDeletableStorageHandler
+	internal class LocalHandler : IStorageHandler, IDeletableStorageHandler, IReplaceableStorageHandler
 	{
 		/// <summary>
 		/// Root path for publicly accessible local DataMiner files.
@@ -143,10 +144,67 @@
 			// Combine directory and target filename
 			string targetPath = ResolveContainedPath(targetDirectory, name);
 
-			// Copy the file to the target location (overwrite if exists)
-			File.Copy(filePath, targetPath, overwrite: true);
+			// Never overwrite: a file created since the caller's existence check is a conflict.
+			try
+			{
+				File.Copy(filePath, targetPath, overwrite: false);
+			}
+			catch (IOException error) when (File.Exists(targetPath))
+			{
+				throw new FileAlreadyExistsException(name, $"The file '{name}' already exists. Choose a different name or replace the existing file.", error);
+			}
 
 			// Return the web-resolvable path of the uploaded file.
+			return '/' + FileInfoAdapter.GetRelativePath(targetPath, Path.GetDirectoryName(this.publicRoot));
+		}
+
+		/// <summary>
+		/// Replaces the content of an existing file in local DataMiner storage.
+		/// </summary>
+		/// <param name="data">
+		/// The replace data containing the bucket, the stored file and the source file.
+		/// </param>
+		/// <returns>The web-resolvable path of the replaced file.</returns>
+		/// <remarks>
+		/// Behaves like an overwrite in Windows: the stored file keeps its name, creation time, owner and
+		/// permissions, and takes the content and last modification time of the source file. The content is
+		/// first copied next to the stored file and then swapped in, so a failed copy leaves the stored file intact.
+		/// </remarks>
+		/// <exception cref="FileNotFoundException">
+		/// Thrown when the source file or the stored file does not exist.
+		/// </exception>
+		public string ReplaceFile(ReplaceData data)
+		{
+			if (!(data is WebFileReplaceData args))
+				throw new ArgumentException("LocalHandler requires WebFileReplaceData.", nameof(data));
+
+			if (string.IsNullOrWhiteSpace(args.Name))
+				throw new ArgumentException("File name cannot be null or empty.", nameof(data));
+
+			if (!File.Exists(args.FilePath))
+				throw new FileNotFoundException($"Source file not found: '{args.FilePath}'", args.FilePath);
+
+			var bucketDirectory = ResolveLocalDirectory(args.Bucket?.UploadPath, this.publicRoot);
+			var targetPath = ResolveContainedPath(ResolveLocalDirectory(args.Directory, this.publicRoot), args.Name);
+
+			// The stored file must belong to this bucket.
+			ResolveContainedPath(bucketDirectory, targetPath);
+
+			if (!File.Exists(targetPath))
+				throw new FileNotFoundException($"The file '{args.Name}' was not found.", args.Name);
+
+			var temporaryPath = ResolveContainedPath(Path.GetDirectoryName(targetPath), $".{Guid.NewGuid():N}.replace");
+			try
+			{
+				File.Copy(args.FilePath, temporaryPath, overwrite: false);
+				File.Replace(temporaryPath, targetPath, destinationBackupFileName: null, ignoreMetadataErrors: true);
+			}
+			finally
+			{
+				if (File.Exists(temporaryPath))
+					File.Delete(temporaryPath);
+			}
+
 			return '/' + FileInfoAdapter.GetRelativePath(targetPath, Path.GetDirectoryName(this.publicRoot));
 		}
 

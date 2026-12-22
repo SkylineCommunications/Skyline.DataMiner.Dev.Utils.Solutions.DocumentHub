@@ -1,0 +1,29 @@
+{
+  "descriptionHash": "27F971A4C59DC64F9816C15D68A1E6903EB65E716653E7EDDBD6C8C6FD071C0AAD9946C30464E11F44AA54BCAB3211175D785FF0FEE14F01D4101D2714694FD5",
+  "descriptionLocation": "../documenthub.openapi.yaml",
+  "lockFileVersion": "1.0.0",
+  "kiotaVersion": "1.30.0",
+  "clientClassName": "DocumentHubGraphClient",
+  "typeAccessModifier": "Internal",
+  "clientNamespaceName": "Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated",
+  "language": "CSharp",
+  "usesBackingStore": false,
+  "excludeBackwardCompatible": true,
+  "includeAdditionalData": true,
+  "disableSSLValidation": false,
+  "serializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonSerializationWriterFactory"
+  ],
+  "deserializers": [
+    "Microsoft.Kiota.Serialization.Json.JsonParseNodeFactory"
+  ],
+  "structuredMimeTypes": [
+    "application/json",
+    "text/plain;q=0.9",
+    "application/x-www-form-urlencoded;q=0.2",
+    "multipart/form-data;q=0.1"
+  ],
+  "includePatterns": [],
+  "excludePatterns": [],
+  "disabledValidationRules": []
+}

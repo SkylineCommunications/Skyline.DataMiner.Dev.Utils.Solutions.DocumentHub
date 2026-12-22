@@ -86,34 +86,30 @@ var result = helper.DocumentBuckets.CreateOrUpdate(new[] { bucket1, bucket2 });
 ### SharePoint Configurations
 
 ```csharp
-// Create multiple configurations for different SharePoint sites
-var config1 = helper.SharePointConfigurations.Create(new SharePointConfiguration
-{
-    Name = "Marketing Site",
-    TenantID = "tenant-id",
-    ClientID = "client-id",
-    SiteURL = "https://contoso.sharepoint.com/sites/Marketing",
-    DocumentLibraryName = "Shared Documents",
-});
+using Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient;
 
-var config2 = helper.SharePointConfigurations.Create(new SharePointConfiguration
+var sources = new SharePointSources(engine.GetUserConnection());
+// IDs are supplied by the administrator's form and reused on retries.
+var config1 = new SharePointConfiguration
 {
-    Name = "Engineering Site",
-    TenantID = "tenant-id",
-    ClientID = "client-id",
-    SiteURL = "https://contoso.sharepoint.com/sites/Engineering",
-    DocumentLibraryName = "Technical Docs",
-});
+    Identifier = sourceId,
+    Name = "Marketing Site",
+    TenantID = organizationId,
+    ClientID = clientId,
+    SiteURL = "contoso.sharepoint.com/sites/Marketing", // stored without https://; a scheme is removed on save
+    DocumentLibraryName = "Shared Documents",
+};
+sources.Save(config1, clientSecretFromNativePasswordControl);
 
 // Read all
 var configs = helper.SharePointConfigurations.ReadAll();
 
 // Update
 config1.DocumentLibraryName = "Archive";
-helper.SharePointConfigurations.Update(config1);
+sources.Save(config1, null); // Preserve the existing native secret.
 
-// Delete
-helper.SharePointConfigurations.Delete(config2);
+// Remove a different, unlinked source; retain its native credential.
+sources.Delete(unlinkedSourceId);
 
 // Link a SharePoint bucket to a specific configuration
 var bucket = helper.DocumentBuckets.Create(new DocumentBucket
@@ -128,16 +124,21 @@ var bucket = helper.DocumentBuckets.Create(new DocumentBucket
 
 ### SharePoint Client Secrets
 
-Stored encrypted on the agent (`sharepoint\<tenantId>\<clientId>.dat`), never in DOM, and never readable through the API.
+Stored in a source-scoped native Credentials Library entry, never ordinary DOM
+data or secret files. The DocumentHub scripts that reach SharePoint declare it
+under its library name and use `engine.GetCredential(name).GetToken()`.
+Management requires a DataMiner administrator
+and the supported 2.0.0 release minimum, 10.6.11.0 - 17830.
+See [Credential storage](CredentialStorage.md) for verified
+references, exact assignments and explicit legacy migration.
 
 ```csharp
 var client = engine.GetDocHubClient();
 
-bool valid = client.Secrets.IsSharePointConnected(config1, clientSecret); // test without saving
-client.Secrets.SaveSharePointClientSecret(config1.TenantID, config1.ClientID, clientSecret);
-bool exists = client.Secrets.HasSharePointClientSecret(config1.TenantID, config1.ClientID);
+bool valid = client.Secrets.IsSharePointConnected(config1, clientSecretFromNativePasswordControl); // transient candidate
+client.Secrets.SaveSharePointClientSecret(config1, clientSecretFromNativePasswordControl);
+bool exists = client.Secrets.HasSharePointClientSecret(config1);
 bool connected = client.Secrets.IsSharePointConnected(config1); // test the saved secret
-client.Secrets.DeleteSharePointClientSecret(config1.TenantID, config1.ClientID);
 ```
 
 ### DOM Sources
@@ -180,6 +181,18 @@ client.Files.UploadFile(bucket, @"C:\file.pdf", domInstanceId, name: "custom_nam
 
 // Upload with path qualifier (subfolder — not supported for DOM storage)
 client.Files.UploadFile(bucket, @"C:\file.pdf", "2024/Q1");
+
+// Same name and extension already exists (ignoring case) -> FileAlreadyExistsException
+```
+
+### Replace
+
+```csharp
+// Replace an existing file; keeps name, location and creation time (FileNotFoundException if absent)
+client.Files.ReplaceFile(bucket, @"C:\file.pdf");
+client.Files.ReplaceFile(bucket, @"C:\file-v2.pdf", name: "file");
+client.Files.ReplaceFile(bucket, @"C:\file.pdf", domInstanceId);
+client.Files.ReplaceFile(bucket, existingFile, @"C:\file.pdf"); // exact listed file, same extension
 ```
 
 ### Read
@@ -263,6 +276,7 @@ string extension  = file.GetExtension();   // Extension without dot (e.g. "pdf")
 string size       = file.GetSize();        // Human-readable size (e.g. "1.5 MB")
 string directory  = file.GetDirectory();   // Relative directory path from storage root; empty for DOM
 DateTime created  = file.GetCreatedAt();   // Creation timestamp (UTC)
+DateTime modified = file.GetModifiedAt();  // Last content modification (UTC); updated by ReplaceFile
 string createdBy  = file.GetCreatedBy();   // Creator name or identifier
 string module     = file.GetModule();      // DOM module name (DOM files only; empty otherwise)
 string instance   = file.GetInstanceName();// DOM instance name (DOM files only; empty otherwise)
