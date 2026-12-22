@@ -101,8 +101,9 @@
 		/// <exception cref="ArgumentNullException">
 		/// Thrown when <paramref name="bucket"/> or <paramref name="filePath"/> is null.
 		/// </exception>
-		/// <exception cref="InvalidOperationException">
-		/// Thrown when a file with the same name already exists in the target location.
+		/// <exception cref="FileAlreadyExistsException">
+		/// Thrown when a file with the same name and extension already exists in the target location.
+		/// Use <see cref="ReplaceFile(DocumentBucket,string,string)"/> to replace it.
 		/// </exception>
 		/// <returns>
 		/// The path or identifier of the uploaded file.
@@ -122,7 +123,7 @@
 				Name = uploadData.Name,
 			}))
 			{
-				throw new InvalidOperationException($"The file '{uploadData.Name}' already exists.");
+				throw AlreadyExists(uploadData.Name, $"The file '{uploadData.Name}' already exists.");
 			}
 
 			// Upload the file using the storage handler.
@@ -150,8 +151,9 @@
 		/// <exception cref="ArgumentNullException">
 		/// Thrown when <paramref name="bucket"/>, <paramref name="filePath"/>, or <paramref name="domInstanceId"/> is null or empty.
 		/// </exception>
-		/// <exception cref="InvalidOperationException">
-		/// Thrown when a file with the same name already exists in the target location.
+		/// <exception cref="FileAlreadyExistsException">
+		/// Thrown when a file with the same name and extension is already attached to the DOM instance.
+		/// Use <see cref="ReplaceFile(DocumentBucket,string,Guid,string)"/> to replace it.
 		/// </exception>
 		public string UploadFile(DocumentBucket bucket, string filePath, Guid domInstanceId, string name = null)
 		{
@@ -173,7 +175,7 @@
 				Name = uploadData.Name,
 			}))
 			{
-				throw new InvalidOperationException($"The file '{uploadData.Name}' already exists in this DOM instance.");
+				throw AlreadyExists(uploadData.Name, $"The file '{uploadData.Name}' already exists in this DOM instance.");
 			}
 
 			// Upload the file using the storage handler.
@@ -209,7 +211,10 @@
 		/// Thrown when <paramref name="bucket"/> or <paramref name="filePath"/> is null.
 		/// </exception>
 		/// <exception cref="InvalidOperationException">
-		/// Thrown when called for DOM storage (use the DOM overload) or when a file with the same name already exists.
+		/// Thrown when called for DOM storage (use the DOM overload).
+		/// </exception>
+		/// <exception cref="FileAlreadyExistsException">
+		/// Thrown when a file with the same name and extension already exists in the qualified location.
 		/// </exception>
 		public string UploadFile(DocumentBucket bucket, string filePath, string uploadPathQualifier, string name = null)
 		{
@@ -244,7 +249,7 @@
 				Name = uploadData.Name,
 			}))
 			{
-				throw new InvalidOperationException($"The file '{uploadData.Name}' already exists.");
+				throw AlreadyExists(uploadData.Name, $"The file '{uploadData.Name}' already exists.");
 			}
 
 			// Adjust the bucket's UploadPath so storage handlers see the qualified path
@@ -252,6 +257,154 @@
 
 			// Upload using the adjusted bucket
 			return storageHandler.UploadFile(new WebFileUploadData(uploadData));
+		}
+
+		#endregion
+
+		#region Replace
+
+		/// <summary>
+		/// Replaces the content of an existing file in the storage location configured in the given document bucket.
+		/// </summary>
+		/// <param name="bucket">
+		/// The document bucket defining the storage type and upload path. Use the DOM overload for DOM buckets.
+		/// </param>
+		/// <param name="filePath">
+		/// The full local path of the file that holds the new content.
+		/// </param>
+		/// <param name="name">
+		/// Optional name, without extension, of the stored file to replace.
+		/// If null, the name of <paramref name="filePath"/> is used.
+		/// </param>
+		/// <returns>
+		/// The path or identifier of the replaced file.
+		/// </returns>
+		/// <remarks>
+		/// The stored file is resolved the same way as <see cref="UploadFile(DocumentBucket,string,string)"/> names a new
+		/// file, so the extension always comes from <paramref name="filePath"/>. Like an overwrite in Windows, the stored
+		/// file keeps its name, location, creation time and owner where the storage supports it; only its content and
+		/// modification time change. SharePoint keeps the previous content as a version when library versioning is enabled.
+		/// </remarks>
+		/// <exception cref="ArgumentNullException">
+		/// Thrown when <paramref name="bucket"/> or <paramref name="filePath"/> is null.
+		/// </exception>
+		/// <exception cref="FileNotFoundException">
+		/// Thrown when the source file or the stored file to replace does not exist.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// Thrown when called for DOM storage, or when the storage type does not support replacing files.
+		/// </exception>
+		public string ReplaceFile(DocumentBucket bucket, string filePath, string name = null)
+		{
+			var source = validator.ValidateAndSanitizeFile(bucket, filePath, name);
+			if (source.Bucket.StorageType == StorageType.DOM)
+				throw new InvalidOperationException("This overload is not supported for DOM storage. Use ReplaceFile(bucket, filePath, domInstanceId, name) instead.");
+
+			return Replace(source.Bucket, new WebFileReplaceData
+			{
+				Bucket = source.Bucket,
+				FilePath = source.FilePath,
+				Name = source.Name,
+				Directory = source.Bucket.UploadPath,
+			});
+		}
+
+		/// <summary>
+		/// Replaces the content of a file attached to a DOM instance of the given DOM bucket.
+		/// </summary>
+		/// <param name="bucket">
+		/// The DOM document bucket.
+		/// </param>
+		/// <param name="filePath">
+		/// The full local path of the file that holds the new content.
+		/// </param>
+		/// <param name="domInstanceId">
+		/// The unique identifier of the DOM instance to which the file is attached.
+		/// </param>
+		/// <param name="name">
+		/// Optional name, without extension, of the attachment to replace.
+		/// If null, the name of <paramref name="filePath"/> is used.
+		/// </param>
+		/// <returns>
+		/// The identifier of the DOM instance.
+		/// </returns>
+		/// <remarks>
+		/// DOM attachments cannot be overwritten in place: the attachment is removed and added again, and the previous
+		/// content is restored when adding the new content fails.
+		/// </remarks>
+		/// <exception cref="ArgumentNullException">
+		/// Thrown when <paramref name="bucket"/>, <paramref name="filePath"/>, or <paramref name="domInstanceId"/> is null or empty.
+		/// </exception>
+		/// <exception cref="FileNotFoundException">
+		/// Thrown when the source file or the attachment to replace does not exist.
+		/// </exception>
+		public string ReplaceFile(DocumentBucket bucket, string filePath, Guid domInstanceId, string name = null)
+		{
+			if (domInstanceId == Guid.Empty)
+				throw new ArgumentNullException(nameof(domInstanceId));
+
+			var source = validator.ValidateAndSanitizeFile(bucket, filePath, name);
+			return Replace(source.Bucket, new DomFileReplaceData
+			{
+				Bucket = source.Bucket,
+				FilePath = source.FilePath,
+				Name = source.Name,
+				DomInstanceId = domInstanceId,
+			});
+		}
+
+		/// <summary>
+		/// Replaces the content of a file returned by <see cref="ReadFiles(DocumentBucket,ReadFilesConfiguration)"/>.
+		/// </summary>
+		/// <param name="bucket">
+		/// The document bucket that contains the file.
+		/// </param>
+		/// <param name="existingFile">
+		/// The stored file to replace. Its name, location and DOM instance are kept.
+		/// </param>
+		/// <param name="filePath">
+		/// The full local path of the file that holds the new content. It must have the same extension as <paramref name="existingFile"/>.
+		/// </param>
+		/// <returns>
+		/// The path or identifier of the replaced file.
+		/// </returns>
+		/// <exception cref="ArgumentNullException">
+		/// Thrown when <paramref name="bucket"/>, <paramref name="existingFile"/> or <paramref name="filePath"/> is null.
+		/// </exception>
+		/// <exception cref="ArgumentException">
+		/// Thrown when <paramref name="filePath"/> has a different extension than <paramref name="existingFile"/>.
+		/// </exception>
+		/// <exception cref="FileNotFoundException">
+		/// Thrown when the source file or the stored file to replace does not exist.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// Thrown when the storage type does not support replacing files.
+		/// </exception>
+		public string ReplaceFile(DocumentBucket bucket, IDocHubFile existingFile, string filePath)
+		{
+			if (existingFile == null)
+				throw new ArgumentNullException(nameof(existingFile));
+
+			var source = validator.ValidateAndSanitizeFile(bucket, filePath);
+			var existingName = existingFile.GetFile();
+			if (string.IsNullOrWhiteSpace(existingName))
+				throw new ArgumentException("The file to replace has no name.", nameof(existingFile));
+
+			if (!string.Equals(Path.GetExtension(source.FilePath), Path.GetExtension(existingName), StringComparison.OrdinalIgnoreCase))
+			{
+				throw new ArgumentException(
+					$"'{Path.GetFileName(source.FilePath)}' cannot replace '{existingName}' because the file extensions differ.",
+					nameof(filePath));
+			}
+
+			ReplaceData data = source.Bucket.StorageType == StorageType.DOM
+				? (ReplaceData)new DomFileReplaceData { DomInstanceId = existingFile.GetInstanceId() }
+				: new WebFileReplaceData { Directory = existingFile.GetDirectory() };
+			data.Bucket = source.Bucket;
+			data.FilePath = source.FilePath;
+			data.Name = existingName;
+
+			return Replace(source.Bucket, data);
 		}
 
 		#endregion
@@ -540,6 +693,27 @@
 		{
 			var storageHandler = _storageHandlerFactory(_connection, bucket);
 			return storageHandler.ReadFiles(data);
+		}
+
+		private static FileAlreadyExistsException AlreadyExists(string fileName, string message)
+		{
+			return new FileAlreadyExistsException(fileName, message + " Choose a different name or replace the existing file.", null);
+		}
+
+		private string Replace(DocumentBucket bucket, ReplaceData data)
+		{
+			var storageHandler = _storageHandlerFactory(_connection, bucket);
+			if (!(storageHandler is IReplaceableStorageHandler replaceableHandler))
+				throw new InvalidOperationException($"Replace is not supported for storage type '{bucket.StorageType}'.");
+
+			// Checked here because a handler running behind the credential script boundary cannot surface the exception type.
+			if (data is WebFileReplaceData web
+				&& !storageHandler.FileExists(new WebFileExistsData { Directory = web.Directory, Name = web.Name }))
+			{
+				throw new FileNotFoundException($"The file '{web.Name}' was not found.", web.Name);
+			}
+
+			return replaceableHandler.ReplaceFile(data);
 		}
 
 		#endregion

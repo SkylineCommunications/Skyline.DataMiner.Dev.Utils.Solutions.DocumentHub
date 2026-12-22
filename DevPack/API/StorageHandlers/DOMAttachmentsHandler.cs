@@ -23,7 +23,7 @@
 	/// <summary>
 	/// Storage handler for reading, paging, and uploading files from DOM instances.
 	/// </summary>
-	internal class DomAttachmentsHandler : IStorageHandler
+	internal class DomAttachmentsHandler : IStorageHandler, IReplaceableStorageHandler
 	{
 		private readonly IConnection _connection;
 		private readonly IRepository<DomSource> _domSourceRepository;
@@ -205,6 +205,95 @@
 		}
 
 		/// <summary>
+		/// Replaces the content of a file attached to a DOM instance.
+		/// </summary>
+		/// <param name="data">
+		/// Data describing the DOM instance, the attachment to replace and the file holding the new content.
+		/// </param>
+		/// <returns>
+		/// The ID of the DOM instance as a string.
+		/// </returns>
+		/// <remarks>
+		/// DOM attachments cannot be overwritten in place, so the attachment is removed and added again under its
+		/// existing name. When adding the new content fails, the previous content is restored. The creation time of
+		/// the stored attachment is kept where the attachment folder is reachable from this Agent.
+		/// </remarks>
+		/// <exception cref="FileNotFoundException">
+		/// Thrown when the attachment does not exist on the DOM instance.
+		/// </exception>
+		public string ReplaceFile(ReplaceData data)
+		{
+			if (!(data is DomFileReplaceData args))
+				throw new ArgumentException("DOMAttachmentsHandler requires DomFileReplaceData.", nameof(data));
+
+			if (string.IsNullOrWhiteSpace(args.Name))
+				throw new ArgumentException("File name cannot be null or empty.", nameof(data));
+
+			var fileBytes = File.ReadAllBytes(args.FilePath);
+			var module = ResolveModule(args.Bucket);
+			var domHelper = new DomHelper(_connection.HandleMessages, module);
+			var instance = domHelper.DomInstances
+									.Read(DomInstanceExposers.Id.Equal(args.DomInstanceId))
+									.FirstOrDefault()
+									?? throw new InvalidOperationException(
+										$"Could not find DOM instance with id '{args.DomInstanceId}' in module '{module}'.");
+
+			var attachments = domHelper.DomInstances.Attachments;
+			var storedName = FindAttachment(attachments.GetFileNames(instance.ID), args.Name);
+			var createdAt = TryGetAttachmentCreationTime(module, instance, storedName);
+
+			ReplaceAttachment(
+				storedName,
+				fileBytes,
+				name => attachments.Get(instance.ID, name),
+				name => attachments.Delete(instance.ID, name),
+				(name, bytes) => attachments.Add(instance.ID, name, bytes));
+
+			if (createdAt.HasValue)
+				TrySetAttachmentCreationTime(module, instance, storedName, createdAt.Value);
+
+			return args.DomInstanceId.ToString();
+		}
+
+		/// <summary>
+		/// Resolves the stored name of an attachment, comparing names like Windows does (case-insensitive, extension included).
+		/// </summary>
+		/// <exception cref="FileNotFoundException">Thrown when no attachment has the given name.</exception>
+		internal static string FindAttachment(IEnumerable<string> attachmentNames, string name)
+		{
+			return attachmentNames?.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase))
+				?? throw new FileNotFoundException($"The file '{name}' is not attached to this DOM instance.", name);
+		}
+
+		/// <summary>
+		/// Swaps the content of an attachment, restoring the previous content when adding the new content fails.
+		/// </summary>
+		internal static void ReplaceAttachment(string storedName, byte[] content, Func<string, byte[]> get, Action<string> delete, Action<string, byte[]> add)
+		{
+			var previous = get(storedName);
+			delete(storedName);
+			try
+			{
+				add(storedName, content);
+			}
+			catch (Exception error)
+			{
+				try
+				{
+					add(storedName, previous);
+				}
+				catch (Exception restoreError)
+				{
+					throw new IOException(
+						$"Replacing '{storedName}' failed and its previous content could not be restored.",
+						new AggregateException(error, restoreError));
+				}
+
+				throw;
+			}
+		}
+
+		/// <summary>
 		/// Reads a single page of files based on the specified read data.
 		/// Uses the <see cref="DOMPageData"/> context for paging state.
 		/// </summary>
@@ -311,6 +400,38 @@
 		#endregion
 
 		#region Private Methods
+
+		private DateTime? TryGetAttachmentCreationTime(string module, DomInstance instance, string name)
+		{
+			try
+			{
+				var path = GetAttachmentPath(module, instance, name);
+				return File.Exists(path) ? File.GetCreationTimeUtc(path) : (DateTime?)null;
+			}
+			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is ArgumentException)
+			{
+				return null;
+			}
+		}
+
+		private void TrySetAttachmentCreationTime(string module, DomInstance instance, string name, DateTime createdAt)
+		{
+			try
+			{
+				var path = GetAttachmentPath(module, instance, name);
+				if (File.Exists(path))
+					File.SetCreationTimeUtc(path, createdAt);
+			}
+			catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException || e is ArgumentException)
+			{
+				// Keeping the creation time is best effort; the content has been replaced.
+			}
+		}
+
+		private string GetAttachmentPath(string module, DomInstance instance, string name)
+		{
+			return SecurePath.ConstructSecurePath(GetAttachmentRootPath(module), instance.ID.ToAttachmentString(), name);
+		}
 
 		/// <summary>
 		/// Initializes the module list in the page context.

@@ -303,6 +303,9 @@ components:
               format: date-time
             createdBy:
               $ref: '#/components/schemas/IdentitySet'
+            lastModifiedDateTime:
+              type: string
+              format: date-time
             file:
               $ref: '#/components/schemas/FileFacet'
             folder:

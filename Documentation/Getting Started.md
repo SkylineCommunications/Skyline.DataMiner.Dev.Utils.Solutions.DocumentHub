@@ -273,6 +273,33 @@ client.Files.UploadFile(bucket, @"C:\Documents\report.pdf", domInstanceId);
 client.Files.UploadFile(bucket, @"C:\Documents\report.pdf", "2024/January");
 ```
 
+An upload never overwrites an existing file. When a file with the same name **and** extension already exists
+(compared like Windows, ignoring case), `UploadFile` throws `FileAlreadyExistsException`. `report.md` and
+`report.pdf` are different files.
+
+#### Replacing Files
+
+Use `ReplaceFile` to intentionally upload a new version of an existing file, for example a report whose content or
+YAML lifecycle headers changed. Like an overwrite in Windows, the stored file keeps its name, location, creation time
+and owner; only its content and modification time (`GetModifiedAt()`) change. SharePoint keeps the previous content
+as a version when library versioning is enabled. Local and DOM storage do not keep previous versions.
+
+```csharp
+// Replace bucket/report.md (the extension always comes from the source file)
+client.Files.ReplaceFile(bucket, @"C:\Documents\report.md");
+
+// Replace bucket/report.md with a file that has another name
+client.Files.ReplaceFile(bucket, @"C:\Documents\report-v2.md", name: "report");
+
+// Replace an attachment of a DOM instance
+client.Files.ReplaceFile(bucket, @"C:\Documents\report.md", domInstanceId);
+
+// Replace an exact file returned by ReadFiles (keeps nested folders); the extensions must match
+client.Files.ReplaceFile(bucket, existingFile, @"C:\Documents\report.md");
+```
+
+`ReplaceFile` throws `FileNotFoundException` when there is no file to replace.
+
 #### Reading Files
 
 ```csharp

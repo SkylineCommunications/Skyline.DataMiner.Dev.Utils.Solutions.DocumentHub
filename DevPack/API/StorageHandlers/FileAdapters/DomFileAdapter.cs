@@ -45,6 +45,11 @@
 			return metadata.GetCreatedAt();
 		}
 
+		public DateTime GetModifiedAt()
+		{
+			return metadata.GetModifiedAt();
+		}
+
 		public string GetCreatedBy()
 		{
 			return metadata.GetCreatedBy();

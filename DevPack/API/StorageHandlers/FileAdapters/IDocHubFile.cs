@@ -72,6 +72,15 @@
 		DateTime GetCreatedAt();
 
 		/// <summary>
+		/// Gets the date and time the content of the file was last modified.
+		/// </summary>
+		/// <returns>
+		/// The last modification timestamp in UTC, or <see cref="DateTime.MinValue"/> when the storage does not report it.
+		/// Replacing a file updates this value, while <see cref="GetCreatedAt"/> keeps the original creation time.
+		/// </returns>
+		DateTime GetModifiedAt();
+
+		/// <summary>
 		/// Gets the identifier of the user or system that created the file.
 		/// </summary>
 		/// <returns>

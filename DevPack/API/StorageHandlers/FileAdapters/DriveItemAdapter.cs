@@ -29,6 +29,11 @@
 			return DriveItem.CreatedDateTime?.UtcDateTime ?? DateTime.MinValue;
 		}
 
+		public DateTime GetModifiedAt()
+		{
+			return DriveItem.LastModifiedDateTime?.UtcDateTime ?? DateTime.MinValue;
+		}
+
 		public string GetCreatedBy()
 		{
 			return DriveItem.CreatedBy?.User?.DisplayName;

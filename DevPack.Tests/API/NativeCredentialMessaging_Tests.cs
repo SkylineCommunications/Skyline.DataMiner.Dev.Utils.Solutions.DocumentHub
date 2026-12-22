@@ -305,6 +305,7 @@ namespace DevPack.Tests.API
 
 		[TestMethod]
 		[DataRow("Upload")]
+		[DataRow("Replace")]
 		[DataRow("Download")]
 		public void Worker_LocalFilesOutsideStagingRootsRequireAdministratorBeforeRetrieval(string operation)
 		{
@@ -315,7 +316,7 @@ namespace DevPack.Tests.API
 			api.SharePointConfigurations.Create(source);
 			api.DocumentBuckets.Create(bucket);
 			var probe = new SecretProbe();
-			var request = Encode(new SharePointScriptRequest { Operation = operation, SourceId = source.Identifier, BucketId = bucket.Identifier, LocalPath = @"C:\outside-documenthub\file.dat" });
+			var request = Encode(new SharePointScriptRequest { Operation = operation, SourceId = source.Identifier, BucketId = bucket.Identifier, LocalPath = @"C:\outside-documenthub\file.dat", Name = "file.dat" });
 			Action action = () => SharePointScriptHost.Execute(native.Connection, probe.Get, request);
 			action.Should().Throw<UnauthorizedAccessException>();
 			probe.Retrieved.Should().BeFalse();
@@ -364,6 +365,34 @@ namespace DevPack.Tests.API
 			var request = Encode(new SharePointScriptRequest { Operation = "Exists", SourceId = source.Identifier, BucketId = bucket.Identifier, UploadPath = bucket.UploadPath, Name = name });
 			Action action = () => SharePointScriptHost.Execute(native.Connection, probe.Get, request);
 			action.Should().Throw<UnauthorizedAccessException>();
+			probe.Retrieved.Should().BeFalse();
+		}
+
+		[TestMethod]
+		[DataRow("root2", "file.pdf")]
+		[DataRow("root/..", "file.pdf")]
+		[DataRow("root", "../other/file.pdf")]
+		[DataRow("root", "%2e%2e/other/file.pdf")]
+		public void Worker_ReplaceCannotTargetAFileOutsideTheBucket(string directory, string name)
+		{
+			var native = new NativeCredentialConnectionFake();
+			var source = CredentialPlatformFake.Source();
+			var bucket = Bucket(source.Identifier);
+			var api = new DocumentHubApiHelper(native.Connection);
+			api.SharePointConfigurations.Create(source);
+			api.DocumentBuckets.Create(bucket);
+			var probe = new SecretProbe();
+			var request = Encode(new SharePointScriptRequest
+			{
+				Operation = "Replace",
+				SourceId = source.Identifier,
+				BucketId = bucket.Identifier,
+				UploadPath = directory,
+				Name = name,
+				LocalPath = @"C:\Skyline DataMiner\TempDocuments\file.pdf",
+			});
+			Action action = () => SharePointScriptHost.Execute(native.Connection, probe.Get, request);
+			action.Should().Throw<Exception>().Where(e => e is UnauthorizedAccessException || e is ArgumentException);
 			probe.Retrieved.Should().BeFalse();
 		}
 

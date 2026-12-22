@@ -153,6 +153,12 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 					ValidateLocalPath(connection, input.LocalPath, true);
 					ValidateUploadPath(bucket.UploadPath, input.UploadPath);
 					break;
+				case "Replace":
+					FileValidator.ValidateFileName(input.Name, "The file name");
+					ValidateLocalPath(connection, input.LocalPath, true);
+					ValidateUploadPath(bucket.UploadPath, input.UploadPath);
+					ValidateUploadPath(bucket.UploadPath, input.UploadPath + "/" + input.Name);
+					break;
 				case "Download":
 					ValidateLocalPath(connection, input.LocalPath, false);
 					break;
@@ -176,6 +182,14 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 					if (handler.FileExists(new WebFileExistsData { Directory = input.UploadPath, Name = upload.Name }))
 						throw new InvalidOperationException("The file already exists.");
 					return new SharePointScriptResult { Value = handler.UploadFile(new WebFileUploadData(upload)) };
+				case "Replace":
+					var replacement = new FileValidator(connection).ValidateAndSanitizeFile(bucket, input.LocalPath);
+					if (!string.Equals(Path.GetExtension(replacement.FilePath), Path.GetExtension(input.Name), StringComparison.OrdinalIgnoreCase))
+						throw new ArgumentException("The replacement must have the same file extension as the file it replaces.");
+					return new SharePointScriptResult
+					{
+						Value = handler.ReplaceFile(new WebFileReplaceData { Bucket = bucket, FilePath = replacement.FilePath, Name = input.Name, Directory = input.UploadPath }),
+					};
 				case "Download":
 					// Resolve the item through the authorized bucket, not through an arbitrary caller-supplied Graph ID.
 					var page = new SharePointPageData { PageSize = 200 };

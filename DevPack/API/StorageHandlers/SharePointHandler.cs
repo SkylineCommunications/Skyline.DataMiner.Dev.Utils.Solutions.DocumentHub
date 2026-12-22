@@ -43,7 +43,7 @@
 	/// var files = handler.ReadFiles(new WebFileReadData { Bucket = bucket });
 	/// </code>
 	/// </example>
-	internal class SharePointHandler : IStorageHandler, ISearchableStorageHandler
+	internal class SharePointHandler : IStorageHandler, ISearchableStorageHandler, IReplaceableStorageHandler
 	{
 		#region Globals
 
@@ -274,6 +274,30 @@
 			var name = args.Name;
 
 			return UploadFileAsync(bucket.UploadPath, filePath, name)
+				.GetAwaiter()
+				.GetResult();
+		}
+
+		/// <summary>
+		/// Replaces the content of an existing SharePoint file.
+		/// </summary>
+		/// <remarks>
+		/// The content is uploaded to the same drive item, so its identifier, web URL, creation date and creator
+		/// are kept. SharePoint updates the modification date and keeps the previous content as a version when
+		/// versioning is enabled on the library.
+		/// </remarks>
+		/// <returns>The web URL of the replaced file.</returns>
+		public string ReplaceFile(ReplaceData data)
+		{
+			if (!(data is WebFileReplaceData args))
+				throw new ArgumentException("SharePointHandler requires WebFileReplaceData.", nameof(data));
+
+			if (string.IsNullOrWhiteSpace(args.Name))
+				throw new ArgumentException("File name cannot be null or empty.", nameof(data));
+
+			SharePointScriptHost.ValidateUploadPath(args.Bucket?.UploadPath, args.Directory);
+
+			return ReplaceFileAsync(args.Directory, args.FilePath, args.Name)
 				.GetAwaiter()
 				.GetResult();
 		}
@@ -646,6 +670,33 @@
 					item = await _graphClient
 							.ContentByPath(_drive.Id, pathPart)
 							.PutAsync(stream);
+
+					return item?.WebUrl;
+				}
+			}
+			catch (Exception e)
+			{
+				throw new IOException(ExtractMessage(e));
+			}
+		}
+
+		/// <summary>
+		/// Replaces the content of an existing SharePoint file and returns its Web URL.
+		/// </summary>
+		private async Task<string> ReplaceFileAsync(string directory, string filePath, string name)
+		{
+			var normalizedDirectory = NormalizeDirectoryPath(directory);
+			if (!await FileExistsAsync(normalizedDirectory, name))
+				throw new FileNotFoundException($"The file '{name}' was not found.", name);
+
+			var path = string.IsNullOrEmpty(normalizedDirectory) ? name : $"{normalizedDirectory}/{name}";
+			try
+			{
+				using (var stream = File.OpenRead(filePath))
+				{
+					var item = await _graphClient
+						.ContentByPath(_drive.Id, path)
+						.PutAsync(stream);
 
 					return item?.WebUrl;
 				}

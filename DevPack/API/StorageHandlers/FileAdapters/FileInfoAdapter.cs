@@ -101,6 +101,11 @@
 			return fileInfo.CreationTimeUtc.ToUniversalTime();
 		}
 
+		public DateTime GetModifiedAt()
+		{
+			return fileInfo.LastWriteTimeUtc;
+		}
+
 		public string GetCreatedBy()
 		{
 			var security = fileInfo.GetAccessControl();

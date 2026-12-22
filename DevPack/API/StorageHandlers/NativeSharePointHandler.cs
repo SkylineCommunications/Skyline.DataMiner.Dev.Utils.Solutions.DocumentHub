@@ -14,7 +14,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 	using Skyline.DataMiner.Solutions.DocumentHub.SDM.Helpers;
 	using Skyline.DataMiner.Solutions.DocumentHub.SDM.Models;
 
-	internal sealed class NativeSharePointHandler : IStorageHandler, ISearchableStorageHandler
+	internal sealed class NativeSharePointHandler : IStorageHandler, ISearchableStorageHandler, IReplaceableStorageHandler
 	{
 		private readonly IConnection connection;
 		private readonly DocumentBucket bucket;
@@ -51,6 +51,20 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 				Name = data.Name,
 				LocalPath = data.FilePath,
 				UploadPath = data.Bucket.UploadPath,
+			}).Value;
+		}
+
+		public string ReplaceFile(ReplaceData data)
+		{
+			if (!(data is WebFileReplaceData web))
+				throw new ArgumentException("SharePoint requires web file data.", nameof(data));
+
+			return Execute(new SharePointScriptRequest
+			{
+				Operation = "Replace",
+				Name = web.Name,
+				LocalPath = web.FilePath,
+				UploadPath = web.Directory,
 			}).Value;
 		}
 

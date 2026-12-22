@@ -19,6 +19,8 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters
 
 		public string CreatedBy { get; set; }
 
+		public DateTime ModifiedAt { get; set; }
+
 		public string GetFilePath() => Path;
 
 		public string GetWebPath() => Path;
@@ -34,6 +36,8 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters
 		public DateTime GetCreatedAt() => CreatedAt;
 
 		public string GetCreatedBy() => CreatedBy;
+
+		public DateTime GetModifiedAt() => ModifiedAt;
 
 		public string GetDirectory() => Directory;
 
@@ -54,6 +58,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters
 				Size = file.GetSize(),
 				CreatedAt = file.GetCreatedAt(),
 				CreatedBy = file.GetCreatedBy(),
+				ModifiedAt = file.GetModifiedAt(),
 			};
 		}
 	}

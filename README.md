@@ -101,10 +101,10 @@ OAuth remains implemented by MSAL, not by this generated client.
 
 ## Documentation
 
-| Document                                              | Description                                                                  |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Getting Started](Documentation/Getting%20Started.md) | Installation, prerequisites, and basic usage                                 |
-| [Quick Reference](Documentation/Quick%20Reference.md) | Common code snippets for file operations, repositories, and storage backends |
+| Document                                                 | Description                                                                                   |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [Getting Started](Documentation/Getting%20Started.md)    | Installation, prerequisites, and basic usage                                                  |
+| [Quick Reference](Documentation/Quick%20Reference.md)    | Common code snippets for file operations, repositories, and storage backends                  |
 | [Credential storage](Documentation/CredentialStorage.md) | Verified APIs, permissions, deterministic references, migration and integration prerequisites |
 
 External resources:
@@ -118,34 +118,35 @@ and mocked HTTP responses for MSAL and Kiota; no live DataMiner or SharePoint co
 
 ### Test Coverage
 
-| Area | Test class | Test cases |
-| --- | --- | ---: |
-| API - DocHubClient | `DocHubClient_Tests` | 3 |
-| API - Files Upload | `Files_UploadFile_Tests` | 16 |
-| API - Files Read | `Files_ReadFiles_Tests` | 5 |
-| API - Files Delete | `Files_DeleteFile_Tests` | 6 |
-| API - Local Public Storage | `LocalHandler_Tests` | 19 |
-| API - Files Search | `Files_SearchFiles_Tests` | 5 |
-| API - File Download | `Files_DownloadFile_Tests` | 9 |
-| API - File Validation | `FileValidator_ValidateAndSanitizeFile_Tests` | 19 |
-| API - File Name Validation | `FileValidator_FileName_Tests` | 19 |
-| API - Local File Adapter | `FileInfoAdapter_GetRelativePath_Tests` | 11 |
-| API - DOM File Adapter | `DomFileAdapter_Tests` | 6 |
-| API - DOM Attachment Paths | `DomAttachmentsHandler_Tests` | 7 |
-| API - Secret Keys | `SecretKey_Tests` | 22 |
-| API - Encrypted Secret Storage | `DpapiFileSecretStore_Tests` | 7 |
-| API - Secrets | `Secrets_Tests` | 14 |
-| API - Secret Management Script | `ManageSharePointSecretScript_Tests` | 6 |
-| SharePoint Authentication | `SharePointDependency_Tests` | 12 |
-| SharePoint Kiota Client | `KiotaClient_Tests` | 7 |
-| Credentials | `NativeCredentialMessaging_Tests` | 34 |
-| SDM - SharePoint CRUD | `SharepointDomRepository_CRUD_Tests` | 6 |
-| SDM - SharePoint Filters | `SharepointDomRepository_FilterTests_Tests` | 7 |
-| SDM - DomSource CRUD | `DomSourceDomRepository_CRUD_Tests` | 6 |
-| SDM - DomSource Filters | `DomSourceDomRepository_FilterTests_Tests` | 7 |
-| SDM - DocumentBucket CRUD and Middleware | `DocumentBucketDomRepository_CRUD_Tests` | 16 |
-| SDM - DocumentBucket Filters | `DocumentBucketDomRepository_FilterTests_Tests` | 10 |
-| **Total** | **25 classes** | **279** |
+| Area                                     | Test class                                      | Test cases |
+| ---------------------------------------- | ----------------------------------------------- | ---------- |
+| API - DocHubClient                       | `DocHubClient_Tests`                            | 3          |
+| API - Files Upload                       | `Files_UploadFile_Tests`                        | 16         |
+| API - Files Read                         | `Files_ReadFiles_Tests`                         | 5          |
+| API - Files Delete                       | `Files_DeleteFile_Tests`                        | 6          |
+| API - Files Replace                      | `Files_ReplaceFile_Tests`                       | 15         |
+| API - Local Public Storage               | `LocalHandler_Tests`                            | 19         |
+| API - Files Search                       | `Files_SearchFiles_Tests`                       | 5          |
+| API - File Download                      | `Files_DownloadFile_Tests`                      | 9          |
+| API - File Validation                    | `FileValidator_ValidateAndSanitizeFile_Tests`   | 19         |
+| API - File Name Validation               | `FileValidator_FileName_Tests`                  | 19         |
+| API - Local File Adapter                 | `FileInfoAdapter_GetRelativePath_Tests`         | 11         |
+| API - DOM File Adapter                   | `DomFileAdapter_Tests`                          | 6          |
+| API - DOM Attachment Paths               | `DomAttachmentsHandler_Tests`                   | 7          |
+| API - Secret Keys                        | `SecretKey_Tests`                               | 22         |
+| API - Encrypted Secret Storage           | `DpapiFileSecretStore_Tests`                    | 7          |
+| API - Secrets                            | `Secrets_Tests`                                 | 14         |
+| API - Secret Management Script           | `ManageSharePointSecretScript_Tests`            | 6          |
+| SharePoint Authentication                | `SharePointDependency_Tests`                    | 12         |
+| SharePoint Kiota Client                  | `KiotaClient_Tests`                             | 7          |
+| Credentials                              | `NativeCredentialMessaging_Tests`               | 39         |
+| SDM - SharePoint CRUD                    | `SharepointDomRepository_CRUD_Tests`            | 6          |
+| SDM - SharePoint Filters                 | `SharepointDomRepository_FilterTests_Tests`     | 7          |
+| SDM - DomSource CRUD                     | `DomSourceDomRepository_CRUD_Tests`             | 6          |
+| SDM - DomSource Filters                  | `DomSourceDomRepository_FilterTests_Tests`      | 7          |
+| SDM - DocumentBucket CRUD and Middleware | `DocumentBucketDomRepository_CRUD_Tests`        | 16         |
+| SDM - DocumentBucket Filters             | `DocumentBucketDomRepository_FilterTests_Tests` | 10         |
+| **Total**                                | **26 classes**                                  | **299**    |
 
 ### Kiota Client Tests
 

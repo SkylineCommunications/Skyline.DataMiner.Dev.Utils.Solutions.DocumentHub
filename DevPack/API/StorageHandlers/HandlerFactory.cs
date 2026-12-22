@@ -89,6 +89,24 @@
 	}
 
 	/// <summary>
+	/// Defines the contract for storage handlers that can replace the content of an existing file.
+	/// </summary>
+	/// <remarks>
+	/// Like an overwrite in Windows, a replace keeps the identity of the stored file (name, location,
+	/// creation time and owner where the storage supports it) and only changes its content.
+	/// </remarks>
+	internal interface IReplaceableStorageHandler
+	{
+		/// <summary>
+		/// Replaces the content of an existing stored file.
+		/// </summary>
+		/// <param name="data">The bucket, the stored file to replace and the local file holding the new content.</param>
+		/// <returns>The path or identifier of the replaced file.</returns>
+		/// <exception cref="System.IO.FileNotFoundException">Thrown when the stored file does not exist.</exception>
+		string ReplaceFile(ReplaceData data);
+	}
+
+	/// <summary>
 	/// Defines the contract for storage handlers that support search queries.
 	/// </summary>
 	/// <remarks>

@@ -46,6 +46,8 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
 #else
         public string Id { get; set; }
 #endif
+        /// <summary>The lastModifiedDateTime property</summary>
+        public DateTimeOffset? LastModifiedDateTime { get; set; }
         /// <summary>The listItem property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -111,6 +113,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
                 { "file", n => { File = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.FileFacet>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.FileFacet.CreateFromDiscriminatorValue); } },
                 { "folder", n => { Folder = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.Folder>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.Folder.CreateFromDiscriminatorValue); } },
                 { "id", n => { Id = n.GetStringValue(); } },
+                { "lastModifiedDateTime", n => { LastModifiedDateTime = n.GetDateTimeOffsetValue(); } },
                 { "listItem", n => { ListItem = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ListItem>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ListItem.CreateFromDiscriminatorValue); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "parentReference", n => { ParentReference = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference.CreateFromDiscriminatorValue); } },
@@ -132,6 +135,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
             writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.FileFacet>("file", File);
             writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.Folder>("folder", Folder);
             writer.WriteStringValue("id", Id);
+            writer.WriteDateTimeOffsetValue("lastModifiedDateTime", LastModifiedDateTime);
             writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ListItem>("listItem", ListItem);
             writer.WriteStringValue("name", Name);
             writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference>("parentReference", ParentReference);

@@ -181,6 +181,18 @@ client.Files.UploadFile(bucket, @"C:\file.pdf", domInstanceId, name: "custom_nam
 
 // Upload with path qualifier (subfolder — not supported for DOM storage)
 client.Files.UploadFile(bucket, @"C:\file.pdf", "2024/Q1");
+
+// Same name and extension already exists (ignoring case) -> FileAlreadyExistsException
+```
+
+### Replace
+
+```csharp
+// Replace an existing file; keeps name, location and creation time (FileNotFoundException if absent)
+client.Files.ReplaceFile(bucket, @"C:\file.pdf");
+client.Files.ReplaceFile(bucket, @"C:\file-v2.pdf", name: "file");
+client.Files.ReplaceFile(bucket, @"C:\file.pdf", domInstanceId);
+client.Files.ReplaceFile(bucket, existingFile, @"C:\file.pdf"); // exact listed file, same extension
 ```
 
 ### Read
@@ -264,6 +276,7 @@ string extension  = file.GetExtension();   // Extension without dot (e.g. "pdf")
 string size       = file.GetSize();        // Human-readable size (e.g. "1.5 MB")
 string directory  = file.GetDirectory();   // Relative directory path from storage root; empty for DOM
 DateTime created  = file.GetCreatedAt();   // Creation timestamp (UTC)
+DateTime modified = file.GetModifiedAt();  // Last content modification (UTC); updated by ReplaceFile
 string createdBy  = file.GetCreatedBy();   // Creator name or identifier
 string module     = file.GetModule();      // DOM module name (DOM files only; empty otherwise)
 string instance   = file.GetInstanceName();// DOM instance name (DOM files only; empty otherwise)
