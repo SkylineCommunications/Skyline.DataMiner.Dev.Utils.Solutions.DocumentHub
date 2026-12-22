@@ -71,6 +71,12 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
 			return new ContentRequestBuilder(ItemPathUrl(driveId, path) + "/content", this.RequestAdapter);
 		}
 
+		/// <summary>Builds an upload request that fails with HTTP 409 instead of overwriting an existing file.</summary>
+		internal ContentRequestBuilder NewContentByPath(string driveId, string path)
+		{
+			return new ContentRequestBuilder(ItemPathUrl(driveId, path) + "/content?@microsoft.graph.conflictBehavior=fail", this.RequestAdapter);
+		}
+
 		/// <summary>Builds a folder-creation request for a parent addressed by path.</summary>
 		internal ChildrenRequestBuilder ChildrenByPath(string driveId, string path)
 		{
@@ -141,6 +147,13 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
 					}
 
 					file.WebUrl = item.Body.WebUrl;
+
+					// Search hits carry no parent path; without it a listed file cannot be located for replacement.
+					if (string.IsNullOrEmpty(file.ParentReference?.Path) && !string.IsNullOrEmpty(item.Body.ParentReference?.Path))
+					{
+						file.ParentReference = file.ParentReference ?? new ItemReference();
+						file.ParentReference.Path = item.Body.ParentReference.Path;
+					}
 				}
 
 				if (received.Count != requested.Count)

@@ -11,6 +11,7 @@
 	using Skyline.DataMiner.Net;
 	using Skyline.DataMiner.Net.Messages.SLDataGateway;
 	using Skyline.DataMiner.SDM;
+	using Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient.Exceptions;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.Paging;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.Security;
@@ -97,7 +98,7 @@
 			_graphClient = DocumentHubGraphClient.Create(credential);
 
 			// Build site URI components
-			var uri = new UriBuilder("https://" + _sharePoint.SiteURL).Uri;
+			var uri = new UriBuilder(SharePointSiteUrl.ToHttps(_sharePoint.SiteURL)).Uri;
 
 			// Resolve SharePoint site
 			_site = _graphClient.SiteByPath(uri)
@@ -668,11 +669,16 @@
 					}
 
 					item = await _graphClient
-							.ContentByPath(_drive.Id, pathPart)
+							.NewContentByPath(_drive.Id, pathPart)
 							.PutAsync(stream);
 
 					return item?.WebUrl;
 				}
+			}
+			catch (ODataError e) when (e.ResponseStatusCode == (int)System.Net.HttpStatusCode.Conflict)
+			{
+				// Created since the caller's existence check; an upload never overwrites.
+				throw new FileAlreadyExistsException(name, $"The file '{name}' already exists. Choose a different name or replace the existing file.", e);
 			}
 			catch (Exception e)
 			{
@@ -937,7 +943,7 @@
 					.Lists[listId]
 					.Items[listItemId]
 					.DriveItem
-					.ToGetRequestInformation(cfg => cfg.QueryParameters.Select = new[] { "webUrl" });
+					.ToGetRequestInformation(cfg => cfg.QueryParameters.Select = new[] { "webUrl", "parentReference" });
 			}
 
 			if (!string.IsNullOrWhiteSpace(item.Id))
@@ -945,7 +951,7 @@
 				return _graphClient
 					.Drives[item.ParentReference?.DriveId ?? _drive.Id]
 					.Items[item.Id]
-					.ToGetRequestInformation(cfg => cfg.QueryParameters.Select = new[] { "webUrl" });
+					.ToGetRequestInformation(cfg => cfg.QueryParameters.Select = new[] { "webUrl", "parentReference" });
 			}
 
 			throw new InvalidOperationException($"SharePoint search result '{item.Name}' has no identifiers for resolving its file URL.");
@@ -971,7 +977,7 @@
 		{
 			var trimmedPath = (bucket?.UploadPath ?? string.Empty).Trim('/', '\\');
 
-			var siteUrl = "https://" + _sharePoint.SiteURL.TrimEnd('/');
+			var siteUrl = SharePointSiteUrl.ToHttps(_sharePoint.SiteURL);
 			context.ScopingClause = "site:\"" + siteUrl + "\"";
 
 			if (string.IsNullOrEmpty(trimmedPath))

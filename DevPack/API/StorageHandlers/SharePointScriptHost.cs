@@ -53,7 +53,11 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 			}
 
 			if (input.Operation == "Has")
-				return JsonConvert.SerializeObject(new SharePointScriptResult { Value = (!string.IsNullOrEmpty(getToken())).ToString() });
+			{
+				// An undeclared or unprovisioned credential is a "no", not a failure.
+				var declared = getSecret(new SharePointCredentialReference(configuration).Name);
+				return JsonConvert.SerializeObject(new SharePointScriptResult { Value = (!string.IsNullOrEmpty(declared)).ToString() });
+			}
 
 			var bucketId = SharePointCredentialReference.Parse(input.BucketId);
 			var bucket = api.DocumentBuckets.Read(DocumentBucketExposers.Identifier.Equal(bucketId.ToString("D"))).SingleOrDefault();
@@ -104,8 +108,8 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API
 			var normalizedRoot = Uri.UnescapeDataString(root ?? string.Empty).Replace('\\', '/').Trim('/');
 			var normalized = Uri.UnescapeDataString(candidate ?? string.Empty).Replace('\\', '/').Trim('/');
 			if (normalized.Split('/').Any(s => s == "." || s == "..")
-				|| (normalizedRoot.Length > 0 && normalized != normalizedRoot
-					&& !normalized.StartsWith(normalizedRoot + "/", StringComparison.Ordinal)))
+				|| (normalizedRoot.Length > 0 && !string.Equals(normalized, normalizedRoot, StringComparison.OrdinalIgnoreCase)
+					&& !normalized.StartsWith(normalizedRoot + "/", StringComparison.OrdinalIgnoreCase)))
 			{
 				throw new UnauthorizedAccessException("The upload directory is outside this bucket.");
 			}

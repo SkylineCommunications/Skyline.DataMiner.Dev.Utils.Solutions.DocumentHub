@@ -210,7 +210,7 @@ namespace DevPack.Tests.API
 		{
 			var searchOffsets = new List<int>();
 			var batches = new List<string[]>();
-			const string select = "?$select=webUrl";
+			const string select = "?$select=webUrl,parentReference";
 			var urls = new Dictionary<string, string>
 			{
 				["/sites/site/lists/list/items/1/driveItem" + select] = "https://tenant.sharepoint.com/first.pdf",
@@ -277,10 +277,48 @@ namespace DevPack.Tests.API
 				"https://tenant.sharepoint.com/first.pdf",
 				"https://tenant.sharepoint.com/second.pdf",
 				"https://tenant.sharepoint.com/third.pdf");
+
+			// Search hits have no parent path; the metadata lookup supplies it so a listed file can be replaced in place.
+			firstPage.Concat(lastPage).Select(file => file.GetDirectory()).Should().OnlyContain(directory => directory == "Reports/2026");
+			firstPage.Concat(lastPage).Cast<Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters.DriveItemAdapter>().Should().OnlyContain(file => file.HasKnownDirectory);
 			context.HasNextPage().Should().BeFalse();
 			(await handler.SearchFilesAsync(args)).Should().BeEmpty();
 			searchOffsets.Should().Equal(0, 2);
 			batches.Should().HaveCount(3);
+		}
+
+		[TestMethod]
+		public void Upload_AsksSharePointToFailInsteadOfOverwritingAndReportsTheConflict()
+		{
+			var source = Path.Combine(Path.GetTempPath(), "dochub_conflict_" + Guid.NewGuid().ToString("N") + ".md");
+			File.WriteAllText(source, "new");
+			var requested = new List<string>();
+			using var http = new HttpClient(new RecordingHandler(request =>
+			{
+				requested.Add(Uri.UnescapeDataString(request.RequestUri!.AbsoluteUri));
+				request.Method.Should().Be(HttpMethod.Put);
+				return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Conflict)
+				{
+					Content = new StringContent("{\"error\":{\"code\":\"nameAlreadyExists\",\"message\":\"The specified item name already exists.\"}}", Encoding.UTF8, "application/json"),
+				});
+			}));
+			using var client = DocumentHubGraphClient.Create(new AnonymousAuthenticationProvider(), http);
+			var handler = new SharePointHandler(
+				client, new SharePointConfiguration { SiteURL = "tenant.sharepoint.com/sites/docs" },
+				new Site { Id = "site" }, new Drive { Id = "drive" });
+
+			try
+			{
+				Action upload = () => handler.UploadFile(new WebFileUploadData { Bucket = new DocumentBucket { UploadPath = string.Empty }, FilePath = source, Name = "report.md" });
+
+				upload.Should().Throw<Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient.Exceptions.FileAlreadyExistsException>()
+					.Which.FileName.Should().Be("report.md");
+				requested.Should().ContainSingle().Which.Should().EndWith("/drives/drive/root:/report.md:/content?@microsoft.graph.conflictBehavior=fail");
+			}
+			finally
+			{
+				File.Delete(source);
+			}
 		}
 
 		[TestMethod]
@@ -320,7 +358,12 @@ namespace DevPack.Tests.API
 
 		private static JObject SuccessfulMetadata(string id, string url)
 		{
-			return new JObject { ["id"] = id, ["status"] = 200, ["body"] = new JObject { ["webUrl"] = url } };
+			return new JObject
+			{
+				["id"] = id,
+				["status"] = 200,
+				["body"] = new JObject { ["webUrl"] = url, ["parentReference"] = new JObject { ["path"] = "/drives/drive/root:/Reports/2026" } },
+			};
 		}
 
 		private static HttpResponseMessage Json(string body)

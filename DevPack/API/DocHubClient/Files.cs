@@ -390,6 +390,15 @@
 			if (string.IsNullOrWhiteSpace(existingName))
 				throw new ArgumentException("The file to replace has no name.", nameof(existingFile));
 
+			// An unknown SharePoint folder would resolve to the library root and could replace a different file.
+			if ((existingFile is DriveItemAdapter driveItem && !driveItem.HasKnownDirectory)
+				|| (existingFile is SharePointFileInfo info && info.DirectoryKnown == false))
+			{
+				throw new ArgumentException(
+					$"The folder of '{existingName}' is unknown. Read the file again without a search filter, or replace it by name.",
+					nameof(existingFile));
+			}
+
 			if (!string.Equals(Path.GetExtension(source.FilePath), Path.GetExtension(existingName), StringComparison.OrdinalIgnoreCase))
 			{
 				throw new ArgumentException(

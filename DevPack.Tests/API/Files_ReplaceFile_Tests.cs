@@ -199,6 +199,36 @@
 		}
 
 		[TestMethod]
+		public void LocalUpload_NeverOverwritesAFileCreatedAfterTheExistenceCheck()
+		{
+			var stored = this.CreateStoredFile(@"docs\report.md", "existing");
+			var source = this.CreateSource("report.md", "new");
+
+			Action upload = () => this.handler.UploadFile(new WebFileUploadData { Bucket = Bucket("docs"), FilePath = source, Name = "report.md" });
+
+			upload.Should().Throw<FileAlreadyExistsException>();
+			File.ReadAllText(stored).Should().Be("existing");
+		}
+
+		[TestMethod]
+		public void ReplaceFile_SharePointFileWithUnknownFolder_IsRejectedInsteadOfTargetingTheRoot()
+		{
+			var bucket = this.StoreBucket("docs");
+			var storage = new Mock<IStorageHandler>(MockBehavior.Strict);
+			storage.As<IReplaceableStorageHandler>();
+			var api = new Files(this.connection, (_, __) => storage.Object);
+			var searchHit = new Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters.DriveItemAdapter
+			{
+				DriveItem = new Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.DriveItem { Id = "item", Name = "report.md" },
+			};
+			var source = this.CreateSource("report.md", "new");
+
+			Action replace = () => api.ReplaceFile(bucket, searchHit, source);
+
+			replace.Should().Throw<ArgumentException>().WithMessage("*folder*unknown*");
+		}
+
+		[TestMethod]
 		public void ReplaceFile_ByNameOnDomBucket_RequiresTheDomOverload()
 		{
 			var bucket = new DocumentBucket { Identifier = Guid.NewGuid().ToString(), Name = "DOM", StorageType = StorageType.DOM };

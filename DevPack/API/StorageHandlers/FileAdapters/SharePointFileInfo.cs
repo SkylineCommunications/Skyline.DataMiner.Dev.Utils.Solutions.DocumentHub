@@ -21,6 +21,9 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters
 
 		public DateTime ModifiedAt { get; set; }
 
+		/// <summary>Gets or sets whether <see cref="Directory"/> is authoritative; null from script hosts that predate this flag.</summary>
+		public bool? DirectoryKnown { get; set; }
+
 		public string GetFilePath() => Path;
 
 		public string GetWebPath() => Path;
@@ -59,6 +62,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters
 				CreatedAt = file.GetCreatedAt(),
 				CreatedBy = file.GetCreatedBy(),
 				ModifiedAt = file.GetModifiedAt(),
+				DirectoryKnown = file.HasKnownDirectory,
 			};
 		}
 	}

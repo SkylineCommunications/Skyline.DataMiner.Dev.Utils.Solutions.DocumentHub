@@ -7,6 +7,7 @@
 	using System.Linq;
 	using System.Threading.Tasks;
 	using Skyline.DataMiner.Solutions.DocumentHub.API;
+	using Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient.Exceptions;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.FileAdapters;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.Paging;
 	using Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.DTOs;
@@ -143,8 +144,15 @@
 			// Combine directory and target filename
 			string targetPath = ResolveContainedPath(targetDirectory, name);
 
-			// Copy the file to the target location (overwrite if exists)
-			File.Copy(filePath, targetPath, overwrite: true);
+			// Never overwrite: a file created since the caller's existence check is a conflict.
+			try
+			{
+				File.Copy(filePath, targetPath, overwrite: false);
+			}
+			catch (IOException error) when (File.Exists(targetPath))
+			{
+				throw new FileAlreadyExistsException(name, $"The file '{name}' already exists. Choose a different name or replace the existing file.", error);
+			}
 
 			// Return the web-resolvable path of the uploaded file.
 			return '/' + FileInfoAdapter.GetRelativePath(targetPath, Path.GetDirectoryName(this.publicRoot));

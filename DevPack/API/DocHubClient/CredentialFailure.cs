@@ -63,6 +63,11 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient
 				case "This agent-local operation requires an unrestricted DataMiner administrator.":
 				case "Source, organization and client identifiers must be non-empty GUIDs.":
 				case "DataMiner did not return the DOM module list.":
+				case "Legacy migration does not follow reparse points.":
+				case "An unfinished legacy write exists. Stop the old DocumentHub version before migrating.":
+				case "The legacy file was not read and verified by this migration.":
+				case "The legacy file changed during migration. The encrypted file has been retained.":
+				case "Another legacy write was detected. Stop the old version and repeat migration.":
 					return true;
 				default:
 					return false;

@@ -24,6 +24,9 @@
 
 		internal DriveItem DriveItem { get; set; }
 
+		/// <summary>Gets a value indicating whether SharePoint reported the parent folder, so <see cref="GetDirectory"/> is authoritative.</summary>
+		internal bool HasKnownDirectory => DriveItem?.ParentReference?.Path?.IndexOf("root:", StringComparison.OrdinalIgnoreCase) >= 0;
+
 		public DateTime GetCreatedAt()
 		{
 			return DriveItem.CreatedDateTime?.UtcDateTime ?? DateTime.MinValue;

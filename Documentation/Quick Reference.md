@@ -96,7 +96,7 @@ var config1 = new SharePointConfiguration
     Name = "Marketing Site",
     TenantID = organizationId,
     ClientID = clientId,
-    SiteURL = "https://contoso.sharepoint.com/sites/Marketing",
+    SiteURL = "contoso.sharepoint.com/sites/Marketing", // stored without https://; a scheme is removed on save
     DocumentLibraryName = "Shared Documents",
 };
 sources.Save(config1, clientSecretFromNativePasswordControl);

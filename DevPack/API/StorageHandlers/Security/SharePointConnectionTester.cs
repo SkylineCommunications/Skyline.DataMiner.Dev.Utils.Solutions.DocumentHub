@@ -30,7 +30,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.Security
 			{
 				using var graphClient = DocumentHubGraphClient.Create(credential);
 
-				var uri = new UriBuilder("https://" + sharePoint.SiteURL).Uri;
+				var uri = new UriBuilder(SharePointSiteUrl.ToHttps(sharePoint.SiteURL)).Uri;
 				var site = graphClient.SiteByPath(uri)
 					.GetAsync()
 					.GetAwaiter()

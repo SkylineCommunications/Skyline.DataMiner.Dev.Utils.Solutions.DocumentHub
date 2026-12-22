@@ -22,6 +22,14 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
 #else
         public global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ErrorDetail Error { get; set; }
 #endif
+        /// <summary>The parentReference property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference? ParentReference { get; set; }
+#nullable restore
+#else
+        public global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference ParentReference { get; set; }
+#endif
         /// <summary>The webUrl property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -56,6 +64,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "error", n => { Error = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ErrorDetail>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ErrorDetail.CreateFromDiscriminatorValue); } },
+                { "parentReference", n => { ParentReference = n.GetObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference>(global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference.CreateFromDiscriminatorValue); } },
                 { "webUrl", n => { WebUrl = n.GetStringValue(); } },
             };
         }
@@ -67,6 +76,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Gene
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ErrorDetail>("error", Error);
+            writer.WriteObjectValue<global::Skyline.DataMiner.Solutions.DocumentHub.API.StorageHandlers.Graph.Generated.Models.ItemReference>("parentReference", ParentReference);
             writer.WriteStringValue("webUrl", WebUrl);
             writer.WriteAdditionalData(AdditionalData);
         }

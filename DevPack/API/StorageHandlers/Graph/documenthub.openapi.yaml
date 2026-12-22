@@ -476,6 +476,8 @@ components:
       properties:
         webUrl:
           type: string
+        parentReference:
+          $ref: '#/components/schemas/ItemReference'
         error:
           $ref: '#/components/schemas/ErrorDetail'
     ODataError:

@@ -1,6 +1,7 @@
 namespace Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient
 {
 	using System;
+	using System.Collections.Generic;
 	using System.Linq;
 	using Skyline.DataMiner.Net;
 	using Skyline.DataMiner.Net.Messages.SLDataGateway;
@@ -34,6 +35,7 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient
 				|| string.IsNullOrWhiteSpace(configuration.DocumentLibraryName))
 				throw new ArgumentException("Source name, site URL and document library are required.");
 
+			configuration.SiteURL = SharePointSiteUrl.Normalize(configuration.SiteURL);
 			configuration.Identifier = reference.SourceId.ToString("D");
 			configuration.TenantID = reference.OrganizationId.ToString("D");
 			configuration.ClientID = reference.ClientId.ToString("D");
@@ -53,14 +55,34 @@ namespace Skyline.DataMiner.Solutions.DocumentHub.API.DocHubClient
 		/// Declares every saved source's credential again on the installed DocumentHub scripts. A package upgrade
 		/// replaces those scripts and with them the declarations.
 		/// </summary>
-		/// <returns>The number of saved sources.</returns>
+		/// <returns>The number of sources whose declarations were restored.</returns>
+		/// <remarks>
+		/// Every source is restored independently, so a source that cannot be restored (for example one that still only
+		/// has a legacy secret and must be migrated first) does not stop the others. When any source fails, the exception
+		/// lists those sources after all others were restored.
+		/// </remarks>
+		/// <exception cref="InvalidOperationException">Thrown when one or more sources could not be restored.</exception>
 		public int RestoreAssignments()
 		{
 			var platform = new NativeCredentialPlatform(connection);
 			var sources = new DocumentHubApiHelper(connection).SharePointConfigurations.Read(new TRUEFilterElement<SharePointConfiguration>()).ToList();
+			var failures = new List<string>();
 			foreach (var source in sources)
 			{
-				platform.Assign(new SharePointCredentialReference(source));
+				try
+				{
+					platform.Assign(new SharePointCredentialReference(source));
+				}
+				catch (Exception error)
+				{
+					failures.Add($"'{source.Name}' ({CredentialFailure.Describe(error)})");
+				}
+			}
+
+			if (failures.Count > 0)
+			{
+				throw CredentialFailure.At(
+					$"Restored {sources.Count - failures.Count} of {sources.Count} sources. Not restored (migrate legacy secrets or check permissions, then retry): {string.Join("; ", failures)}");
 			}
 
 			return sources.Count;

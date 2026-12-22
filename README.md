@@ -124,7 +124,7 @@ and mocked HTTP responses for MSAL and Kiota; no live DataMiner or SharePoint co
 | API - Files Upload                       | `Files_UploadFile_Tests`                        | 16         |
 | API - Files Read                         | `Files_ReadFiles_Tests`                         | 5          |
 | API - Files Delete                       | `Files_DeleteFile_Tests`                        | 6          |
-| API - Files Replace                      | `Files_ReplaceFile_Tests`                       | 15         |
+| API - Files Replace                      | `Files_ReplaceFile_Tests`                       | 17         |
 | API - Local Public Storage               | `LocalHandler_Tests`                            | 19         |
 | API - Files Search                       | `Files_SearchFiles_Tests`                       | 5          |
 | API - File Download                      | `Files_DownloadFile_Tests`                      | 9          |
@@ -138,15 +138,15 @@ and mocked HTTP responses for MSAL and Kiota; no live DataMiner or SharePoint co
 | API - Secrets                            | `Secrets_Tests`                                 | 14         |
 | API - Secret Management Script           | `ManageSharePointSecretScript_Tests`            | 6          |
 | SharePoint Authentication                | `SharePointDependency_Tests`                    | 12         |
-| SharePoint Kiota Client                  | `KiotaClient_Tests`                             | 7          |
-| Credentials                              | `NativeCredentialMessaging_Tests`               | 39         |
+| SharePoint Kiota Client                  | `KiotaClient_Tests`                             | 8          |
+| Credentials                              | `NativeCredentialMessaging_Tests`               | 50         |
 | SDM - SharePoint CRUD                    | `SharepointDomRepository_CRUD_Tests`            | 6          |
 | SDM - SharePoint Filters                 | `SharepointDomRepository_FilterTests_Tests`     | 7          |
 | SDM - DomSource CRUD                     | `DomSourceDomRepository_CRUD_Tests`             | 6          |
 | SDM - DomSource Filters                  | `DomSourceDomRepository_FilterTests_Tests`      | 7          |
 | SDM - DocumentBucket CRUD and Middleware | `DocumentBucketDomRepository_CRUD_Tests`        | 16         |
 | SDM - DocumentBucket Filters             | `DocumentBucketDomRepository_FilterTests_Tests` | 10         |
-| **Total**                                | **26 classes**                                  | **299**    |
+| **Total**                                | **26 classes**                                  | **313**    |
 
 ### Kiota Client Tests
 

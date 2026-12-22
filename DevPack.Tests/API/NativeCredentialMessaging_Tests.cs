@@ -172,6 +172,66 @@ namespace DevPack.Tests.API
 		}
 
 		[TestMethod]
+		public void RestoreAssignments_ALegacyOnlySourceDoesNotStopTheOthers()
+		{
+			var native = new NativeCredentialConnectionFake();
+			var api = new DocumentHubApiHelper(native.Connection);
+			var legacy = CredentialPlatformFake.Source(Guid.NewGuid().ToString());
+			legacy.Name = "Legacy only";
+			api.SharePointConfigurations.Create(legacy);
+			var source = CredentialPlatformFake.Source();
+			var sources = new SharePointSources(native.Connection);
+			sources.Save(source, "synthetic-secret");
+			foreach (var script in native.Scripts.Values)
+				script.Credentials = Array.Empty<AutomationCredentialInfo>();
+
+			Action restore = () => sources.RestoreAssignments();
+
+			restore.Should().Throw<InvalidOperationException>().WithMessage("Restored 1 of 2 sources*'Legacy only'*");
+			native.Scripts.Values.Should().OnlyContain(s => s.Credentials.Single().Name == new SharePointCredentialReference(source).Name);
+		}
+
+		[TestMethod]
+		public void Has_ReportsFalseForASourceWithoutDeclaredCredential()
+		{
+			var native = new NativeCredentialConnectionFake();
+			var source = CredentialPlatformFake.Source();
+			new DocumentHubApiHelper(native.Connection).SharePointConfigurations.Create(source);
+			var request = Encode(new SharePointScriptRequest { Operation = "Has", SourceId = source.Identifier });
+
+			SharePointScriptHost.Execute(native.Connection, _ => null!, request).Should().Contain("\"Value\":\"False\"");
+		}
+
+		[TestMethod]
+		[DataRow("Reports", "reports")]
+		[DataRow("Reports", "REPORTS/2026")]
+		[DataRow("/Shared Documents/Reports/", "shared documents/reports/q1")]
+		public void Worker_BucketContainmentIgnoresFolderCasing(string root, string path)
+		{
+			Action action = () => SharePointScriptHost.ValidateUploadPath(root, path);
+			action.Should().NotThrow();
+		}
+
+		[TestMethod]
+		[DataRow("No permission to edit library credentials.")]
+		[DataRow("An unfinished legacy write exists. Stop the old DocumentHub version before migrating.")]
+		[DataRow("The legacy file changed during migration. The encrypted file has been retained.")]
+		public void KnownSafeMessages_AreReportedVerbatim(string message)
+		{
+			CredentialFailure.Describe(new System.IO.IOException(message)).Should().Be(message);
+		}
+
+		[TestMethod]
+		[DataRow("contoso.sharepoint.com/sites/Marketing", "contoso.sharepoint.com/sites/Marketing")]
+		[DataRow("https://contoso.sharepoint.com/sites/Marketing/", "contoso.sharepoint.com/sites/Marketing")]
+		[DataRow("  HTTP://contoso.sharepoint.com/sites/Marketing ", "contoso.sharepoint.com/sites/Marketing")]
+		public void SiteUrl_IsStoredWithoutSchemeAndUsedOnceWithHttps(string entered, string stored)
+		{
+			SharePointSiteUrl.Normalize(entered).Should().Be(stored);
+			SharePointSiteUrl.ToHttps(entered).Should().Be("https://" + stored);
+		}
+
+		[TestMethod]
 		public void DeclaringScript_UsesItsOwnCredentialAndOtherCallersAskTheDocumentHubScript()
 		{
 			var native = new NativeCredentialConnectionFake();
